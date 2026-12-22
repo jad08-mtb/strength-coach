@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
-    <meta name="theme-color" content="#101820" />
+    <meta name="theme-color" content="#080808" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="icon.png" />
@@ -17,8 +17,8 @@
       }
       body {
         margin: 0;
-        background: #101820;
-        color: #eef4f6;
+        background: #080808;
+        color: #F5F5F5;
         font: 16px system-ui;
       }
       main {
@@ -35,7 +35,7 @@
       }
       small,
       p {
-        color: #a7b8c4;
+        color: #B0B0B0;
       }
       button,
       input,
@@ -46,13 +46,11 @@
         border: 0;
         border-radius: 12px;
         padding: 13px;
-        background: #293946;
+        background: var(--action);
         color: white;
         cursor: pointer;
       }
       button.primary {
-        background: #b8f36b;
-        color: #14200b;
         font-weight: 750;
       }
       button:disabled {
@@ -60,17 +58,17 @@
       }
       input,
       textarea {
-        background: #101820;
-        color: white;
-        border: 1px solid #425463;
+        background: #111111;
+        color: #F5F5F5;
+        border: 1px solid #404040;
         border-radius: 8px;
         padding: 10px;
         width: 100%;
         min-width: 0;
       }
       section {
-        background: #1b2833;
-        border: 1px solid #30414e;
+        background: #222222;
+        border: 1px solid #404040;
         border-radius: 16px;
         padding: 16px;
         margin: 14px 0;
@@ -89,7 +87,7 @@
         bottom: 0;
         left: 0;
         right: 0;
-        background: #1b2833;
+        background: #222222;
         display: flex;
         justify-content: center;
         padding: 5px 6px calc(5px + env(safe-area-inset-bottom));
@@ -99,13 +97,28 @@
         font-size: 13px;
         max-width: 160px;
         flex: 1;
+        background: #303030;
+        color: #F5F5F5;
       }
+      input::file-selector-button {
+        background: var(--action);
+        color: white;
+        border-color: #404040;
+      }
+      #training [aria-live],
+      #view section strong,
       nav button.active {
-        color: #b8f36b;
+        color: var(--accent);
+      }
+      progress::-webkit-progress-value {
+        background: var(--accent);
+      }
+      progress::-webkit-progress-bar {
+        background: #303030;
       }
       progress {
         width: 100%;
-        accent-color: #b8f36b;
+        accent-color: var(--accent);
       }
       textarea {
         min-height: 90px;
@@ -115,12 +128,14 @@
         margin: 8px 0;
       }
       .tag {
-        color: #b8f36b;
+        color: var(--accent);
         font-size: 12px;
         letter-spacing: 2px;
       }
       :root {
-        --lime: #b8f36b;
+        color-scheme: dark;
+        --accent: #FF8A00;
+        --action: #205BC5;
         --bottom: calc(60px + env(safe-area-inset-bottom));
       }
       body {
@@ -135,9 +150,9 @@
         position: sticky;
         top: 0;
         z-index: 1;
-        background: #1b2833;
+        background: #222222;
         padding-top: env(safe-area-inset-top);
-        border-bottom: 1px solid #425463;
+        border-bottom: 1px solid #404040;
       }
       .clocks {
         max-width: 680px;
@@ -169,7 +184,7 @@
       }
       #restTime,
       .done {
-        color: var(--lime);
+        color: var(--accent);
       }
 
       nav button {
@@ -182,8 +197,8 @@
       }
       select {
         width: 100%;
-        background: #293946;
-        color: white;
+        background: #303030;
+        color: #F5F5F5;
         font: 600 17px system-ui;
         border: 0;
         border-radius: 9px;
@@ -222,7 +237,7 @@
         font-variant-numeric: tabular-nums;
       }
       #training thead {
-        color: #bdccd5;
+        color: #B0B0B0;
         font-size: 13px;
       }
       #training th {
@@ -233,7 +248,7 @@
         padding: 3px 2px;
       }
       #training tr {
-        border-top: 1px solid #30414e;
+        border-top: 1px solid #404040;
       }
       #training input {
         font-size: 17px;
@@ -250,12 +265,12 @@
       #training input[type="checkbox"] {
         width: 26px;
         height: 26px;
-        accent-color: var(--lime);
+        accent-color: var(--accent);
       }
       summary {
         cursor: pointer;
         padding: 9px 2px;
-        color: #bdccd5;
+        color: #B0B0B0;
       }
       progress {
         display: block;
