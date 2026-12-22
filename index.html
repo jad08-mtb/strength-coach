@@ -481,11 +481,6 @@
           <select aria-label="Exercise" id="exercise">
             ${w.exercises.map((e, i) => `<option value="${i}" ${i === index ? "selected" : ""}>${i + 1}. ${esc(e.name)}</option>`).join("")}
           </select>
-          <div class="between">
-            <button aria-label="Previous exercise" ${index === 0 ? "disabled" : ""} onclick="move(-1)">←</button>
-            <b aria-live="polite">Exercise ${index + 1} of ${w.exercises.length}</b>
-            <button aria-label="Next exercise" ${index === w.exercises.length - 1 ? "disabled" : ""} onclick="move(1)">→</button>
-          </div>
           <p>${esc(exercise.rest)}s rest${exercise.cues ? " · " + esc(exercise.cues) : ""}</p>
           <table aria-label="Exercise sets">
             <colgroup><col style="width:9%"><col style="width:29%"><col><col><col style="width:44px"></colgroup>
@@ -503,7 +498,12 @@
               )
               .join("")}
             </tbody>
-          </table>`;
+          </table>
+          <div class="between">
+            <button aria-label="Previous exercise" ${index === 0 ? "disabled" : ""} onclick="move(-1)">←</button>
+            <b aria-live="polite">Exercise ${index + 1} of ${w.exercises.length}</b>
+            <button aria-label="Next exercise" ${index === w.exercises.length - 1 ? "disabled" : ""} onclick="move(1)">→</button>
+          </div>`;
         $("exercise").onchange = (event) =>
           selectExercise(Number(event.target.value));
         $("training")
