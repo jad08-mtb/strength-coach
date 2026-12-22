@@ -201,8 +201,10 @@
       #training p {
         font-size: 14px;
         margin: 6px 0;
-        max-height: 4em;
-        overflow: auto;
+        white-space: pre-line;
+      }
+      #training .between {
+        margin-top: 8px;
       }
       #training button {
         min-height: 44px;
@@ -212,24 +214,43 @@
         font-size: 22px;
         width: 48px;
       }
-      #training label {
-        font-size: 14px;
+      #training table {
+        table-layout: fixed;
+        border-collapse: collapse;
+        width: 100%;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+      }
+      #training thead {
         color: #bdccd5;
-        margin: 6px 0 9px;
-        min-width: 0;
+        font-size: 13px;
+      }
+      #training th {
+        font-weight: 600;
+        padding: 4px 0;
+      }
+      #training td {
+        padding: 3px 2px;
+      }
+      #training tr {
+        border-top: 1px solid #30414e;
       }
       #training input {
-        font-size: 18px;
-        margin-top: 4px;
+        font-size: 17px;
+        padding: 4px 1px;
+        height: 44px;
+        text-align: center;
       }
-      #training strong {
-        margin-bottom: 7px;
-        display: block;
-        font-size: 21px;
-        color: white;
+      #training label {
+        display: grid;
+        place-items: center;
+        height: 44px;
+        margin: 0;
       }
-      #complete {
-        width: 100%;
+      #training input[type="checkbox"] {
+        width: 26px;
+        height: 26px;
+        accent-color: var(--lime);
       }
       summary {
         cursor: pointer;
@@ -439,72 +460,102 @@
       document.addEventListener("visibilitychange", tick);
       window.addEventListener("pageshow", tick);
 
-      function steps(w) {
-        return w.exercises.flatMap((e, i) =>
-          e.sets.map((set, j) => ({ e, i, set, j })),
-        );
-      }
-      function showSet(index) {
-        const w = db.workout,
-          all = steps(w);
-        if (!all[index]) return;
-        w.cursor = index;
-        const { e, i, set, j } = all[index];
-        const count = all.filter((x) => x.set.done).length;
-        $("count").textContent = count + " / " + all.length + " sets";
+      function updateProgress(w) {
+        const sets = w.exercises.flatMap((e) => e.sets);
+        const count = sets.filter((s) => s.done).length;
+        $("count").textContent = count + " / " + sets.length + " sets";
+        $("progress").max = sets.length;
         $("progress").value = count;
-        $("training").innerHTML = `
- <select aria-label="Exercise" id="exercise">${w.exercises.map((ex, k) => `<option value="${k}" ${k === i ? "selected" : ""}>${k + 1}. ${esc(ex.name)}</option>`).join("")}</select>
- <p>${esc(e.cues)}${e.cues ? " · " : ""}${esc(e.rest)}s rest</p>
- <div class="between">
- <button aria-label="Previous set" ${index === 0 ? "disabled" : ""} onclick="move(-1)">←</button>
- <b aria-live="polite" class="${set.done ? "done" : ""}">Set ${j + 1} of ${e.sets.length}${set.done ? " ✓" : ""}</b>
- <button aria-label="Next set" ${index === all.length - 1 ? "disabled" : ""} onclick="move(1)">→</button>
- </div>
- <div class="row">
- <label>Target lb<strong>${esc(set.weight) || "—"}</strong>Actual lb<input aria-label="Actual weight" inputmode="decimal" value="${esc(set.actualWeight)}"></label>
- <label>Target reps<strong>${esc(set.reps) || "—"}</strong>Actual reps<input aria-label="Actual reps" inputmode="numeric" value="${esc(set.actualReps)}"></label>
- </div>
- <button id="complete" class="${set.done ? "" : "primary"}">${set.done ? "Mark incomplete" : "Complete set"}</button>`;
-        $("exercise").onchange = (event) =>
-          selectSet(all.findIndex((x) => x.i === Number(event.target.value)));
-        $("training")
-          .querySelectorAll("input")
-          .forEach(
-            (input, k) =>
-              (input.oninput = () => {
-                set[k ? "actualReps" : "actualWeight"] = input.value;
-                save();
-              }),
-          );
-        $("complete").onclick = () => {
-          set.done = !set.done;
-          if (set.done) {
-            const now = Date.now();
-            if (w.startedAt == null && w.elapsedMs == null) w.startedAt = now;
-            w.restUntil = now + e.rest * 1000;
-            w.restMs = 0;
-          }
-          selectSet(set.done && all[index + 1] ? index + 1 : index);
-          tick();
-        };
       }
-      function selectSet(index) {
-        showSet(index);
+
+      function showExercise(index) {
+        const w = db.workout;
+        const exercise = w.exercises[index];
+        if (!exercise) return;
+        // Keep the previous version's flat set offset for saved workouts.
+        w.cursor = w.exercises
+          .slice(0, index)
+          .reduce((n, e) => n + e.sets.length, 0);
+        updateProgress(w);
+        $("training").innerHTML = `
+          <select aria-label="Exercise" id="exercise">
+            ${w.exercises.map((e, i) => `<option value="${i}" ${i === index ? "selected" : ""}>${i + 1}. ${esc(e.name)}</option>`).join("")}
+          </select>
+          <div class="between">
+            <button aria-label="Previous exercise" ${index === 0 ? "disabled" : ""} onclick="move(-1)">←</button>
+            <b aria-live="polite">Exercise ${index + 1} of ${w.exercises.length}</b>
+            <button aria-label="Next exercise" ${index === w.exercises.length - 1 ? "disabled" : ""} onclick="move(1)">→</button>
+          </div>
+          <p>${esc(exercise.rest)}s rest${exercise.cues ? " · " + esc(exercise.cues) : ""}</p>
+          <table aria-label="Exercise sets">
+            <colgroup><col style="width:9%"><col style="width:29%"><col><col><col style="width:44px"></colgroup>
+            <thead><tr><th>Set</th><th>Target<br>lb × reps</th><th>Actual<br>lb</th><th>Actual<br>reps</th><th>Done</th></tr></thead>
+            <tbody>${exercise.sets
+              .map(
+                (s, j) => `
+              <tr>
+                <th scope="row">${j + 1}</th>
+                <td>${esc(s.weight) || "—"} × ${esc(s.reps) || "—"}</td>
+                <td><input aria-label="Actual weight set ${j + 1}" inputmode="decimal" value="${esc(s.actualWeight)}"></td>
+                <td><input aria-label="Actual reps set ${j + 1}" inputmode="numeric" value="${esc(s.actualReps)}"></td>
+                <td><label><input type="checkbox" aria-label="Set ${j + 1} completed" ${s.done ? "checked" : ""}></label></td>
+              </tr>`,
+              )
+              .join("")}
+            </tbody>
+          </table>`;
+        $("exercise").onchange = (event) =>
+          selectExercise(Number(event.target.value));
+        $("training")
+          .querySelectorAll("tbody tr")
+          .forEach((row, j) => {
+            const set = exercise.sets[j];
+            const [weight, reps, check] = row.querySelectorAll("input");
+            weight.oninput = () => {
+              set.actualWeight = weight.value;
+              save();
+            };
+            reps.oninput = () => {
+              set.actualReps = reps.value;
+              save();
+            };
+            check.onchange = () => {
+              set.done = check.checked;
+              if (set.done) {
+                const now = Date.now();
+                if (w.startedAt == null && w.elapsedMs == null)
+                  w.startedAt = now;
+                w.restUntil = now + exercise.rest * 1000;
+                w.restMs = 0;
+                if (
+                  exercise.sets.every((s) => s.done) &&
+                  w.exercises[index + 1]
+                ) {
+                  selectExercise(index + 1);
+                  tick();
+                  return;
+                }
+              }
+              updateProgress(w);
+              save();
+              tick();
+            };
+          });
+      }
+      function selectExercise(index) {
+        if (!db.workout.exercises[index]) return;
+        showExercise(index);
+        window.scrollTo(0, 0);
         save();
       }
       function move(delta) {
-        selectSet(db.workout.cursor + delta);
+        selectExercise($("exercise").selectedIndex + delta);
       }
       function setupWorkout(w) {
-        const all = steps(w);
-        showSet(
-          w.cursor ??
-            Math.max(
-              0,
-              all.findIndex((x) => !x.set.done),
-            ),
+        const sets = w.exercises.flatMap((e, i) =>
+          e.sets.map((s) => ({ i, done: s.done })),
         );
+        showExercise(sets[w.cursor]?.i ?? sets.find((s) => !s.done)?.i ?? 0);
         let start;
         const card = $("training");
         card.ontouchstart = (event) => {
@@ -565,7 +616,7 @@
             ? `<section><h2>No workout loaded</h2><p>Import a workout from your coach to get started.</p><button class="primary" onclick="go('Import')">Import workout</button> <button onclick="load(sample)">Try demo</button></section>`
             : `
  <div class="between"><b>${esc(w.title)}</b><small id="count"></small></div>
- <progress aria-label="Workout progress" id="progress" max="${steps(w).length}"></progress>
+ <progress aria-label="Workout progress" id="progress"></progress>
  <section id="training"></section>
  <details><summary>Workout notes · ${esc(w.date)}</summary>
  <textarea aria-label="Workout notes" id="notes" oninput="db.workout.notes=this.value;save()">${esc(w.notes)}</textarea></details>

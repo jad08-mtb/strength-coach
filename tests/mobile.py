@@ -43,12 +43,12 @@ def exercise(page):
     page.evaluate("""w => localStorage.setItem('strength-coach-v1',
         JSON.stringify({workout:w, history:[w]}))""", old)
     page.reload()
-    assert read("#complete") == "Mark incomplete"
+    assert page.get_by_label("Set 1 completed").is_checked()
     click("Records")
     assert "55 lb × 6" in read("body")
     plan = {"title": "Strength A", "exercises": [
-        {"name": "Squat", "rest": 90, "cues": "Brace", "sets": [{"weight": 95, "reps": 5}]},
-        {"name": "Press", "sets": [{"weight": 45, "reps": 8}, {"weight": 50, "reps": 6}]}]}
+        {"name": "Squat warm-up", "rest": 90, "cues": "Brace", "sets": [{"weight": 95, "reps": 5}, {"weight": 100, "reps": 3}]},
+        {"name": "Squat", "sets": [{"weight": 45, "reps": 8}, {"weight": 50, "reps": 6}]}]}
     click("Import")
     page.fill("#paste", json.dumps(plan))
     click("Load workout")
@@ -58,23 +58,29 @@ def exercise(page):
         assert page.evaluate("""document.documentElement.scrollWidth <= innerWidth &&
             document.querySelector('.actions').getBoundingClientRect().bottom <=
             document.querySelector('nav').getBoundingClientRect().top""")
-    page.get_by_label("Actual reps").fill("5")
-    click("Complete set")
+    page.get_by_label("Actual reps set 1").fill("5")
+    page.get_by_label("Set 1 completed").tap()
+    assert page.input_value("#exercise") == "0"
+    assert page.locator("tbody tr").count() == 2
+    advance(7)
+    assert read("#restTime") == "1:23"
+    page.get_by_label("Set 2 completed").tap()
+    assert read("#restTime") == "1:30"
     assert page.input_value("#exercise") == "1"
-    assert read("#count") == "1 / 3 sets"
+    assert read("#count") == "2 / 4 sets"
     advance(12)
-    assert read("#restTime") == "1:18" and read("#elapsed") == "0:12"
+    assert read("#restTime") == "1:18" and read("#elapsed") == "0:19"
     page.click("#pauseRest")
     page.click("#work")
     click("+15s")
     advance(100)
     page.reload()
-    assert read("#elapsed") == "0:12" and read("#restTime") == "1:33"
+    assert read("#elapsed") == "0:19" and read("#restTime") == "1:33"
     page.click("#work")
     page.click("#pauseRest")
     advance(30)
     page.reload()
-    assert read("#elapsed") == "0:42" and read("#restTime") == "1:03"
+    assert read("#elapsed") == "0:49" and read("#restTime") == "1:03"
 
     session = page.context.new_cdp_session(page)
 
@@ -84,33 +90,38 @@ def exercise(page):
                 "type": kind, "touchPoints": [] if x is None else [{"x": x, "y": 280}]})
 
     swipe(60, 300)
-    assert read("#complete") == "Mark incomplete"
-    page.get_by_label("Actual weight").fill("105")
+    assert page.get_by_label("Set 1 completed").is_checked()
+    page.get_by_label("Actual weight set 1").fill("105")
     swipe(300, 60)
     assert page.input_value("#exercise") == "1"
-    page.get_by_label("Next set").click()
-    assert "Set 2 of 2" in read("#training")
-    page.get_by_label("Previous set").click()
-    assert "Set 1 of 2" in read("#training")
+    page.get_by_label("Previous exercise").click()
+    assert page.input_value("#exercise") == "0"
+    page.get_by_label("Next exercise").click()
+    assert page.input_value("#exercise") == "1"
     page.select_option("#exercise", "0")
-    assert page.get_by_label("Actual weight").input_value() == "105"
-    click("Mark incomplete")
-    assert read("#count") == "0 / 3 sets"
-    click("Complete set")
+    assert page.get_by_label("Actual weight set 1").input_value() == "105"
+    page.get_by_label("Set 1 completed").uncheck()
+    assert read("#count") == "1 / 4 sets"
+    page.get_by_label("Set 1 completed").click()
+    assert page.input_value("#exercise") == "1"
+    page.get_by_label("Set 2 completed").click()
+    page.get_by_label("Set 1 completed").click()
+    assert read("#count") == "4 / 4 sets"
+    assert read("#restTime") == "2:00"
     click("Skip")
     assert read("#restTime") == "0:00"
     page.click("summary")
     page.fill("#notes", "Felt strong")
-    assert export()["durationSeconds"] == 42
+    assert export()["durationSeconds"] == 49
     page.context.set_offline(True)
     page.goto(url + "index.html")
     advance(3600)
-    assert read("#elapsed") == "1:00:42"
+    assert read("#elapsed") == "1:00:49"
     assert page.input_value("#notes") == "Felt strong"
     click("Finish workout")
     advance(100)
     result = export()
-    assert result["durationSeconds"] == 3642 and result["notes"] == "Felt strong"
+    assert result["durationSeconds"] == 3649 and result["notes"] == "Felt strong"
     assert page.evaluate("JSON.parse(localStorage['strength-coach-v1']).history[1]") == old
     click("Records")
     assert "105 lb × 5" in read("body")

@@ -1,4 +1,4 @@
-const cacheName = "strength-v2";
+const cacheName = "strength-v3";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
@@ -16,6 +16,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       await caches.delete("strength-v1");
+      await caches.delete("strength-v2");
       await self.clients.claim();
     })(),
   );
