@@ -1,3 +1,5 @@
+import { typography } from './typography.js'
+import { initFonts } from './fonts.js'
 import { createSession } from './session.js'
 import { openLocalStore } from './storage.js'
 import { render, dims, surface } from './engine.js'
@@ -46,6 +48,25 @@ let tool = 'Light',
   scale = 1,
   pan = [0, 0],
   loading = 0
+const typeUI = typography({
+  panel,
+  frame,
+  dialog,
+  modal,
+  el,
+  button,
+  row: (...args) => row(...args),
+  select,
+  slider,
+  change,
+  commit,
+  build,
+  toast,
+  sample,
+  state: () => state,
+  active: () => tool === 'Text' && !body.classList.contains('focus'),
+  hide: () => original || tool === 'Crop',
+})
 const current = () => state.masks[maskIndex]
 function el(parent, tag, text = '', cls = '') {
   const n = document.createElement(tag)
@@ -155,8 +176,16 @@ function paint(result) {
   busy = false
   if (result.id === id || dirty) {
     const b = result.bitmap
-    photo.width = overlay.width = b.width
-    photo.height = overlay.height = b.height
+    photo.width =
+      by('guides').width =
+      by('lettering').width =
+      overlay.width =
+        b.width
+    photo.height =
+      by('guides').height =
+      by('lettering').height =
+      overlay.height =
+        b.height
     photo.getContext('2d').drawImage(b, 0, 0)
     histogram(photo, by('graph'))
     const g = overlay.getContext('2d')
@@ -170,6 +199,7 @@ function paint(result) {
       }
       g.putImageData(new ImageData(a, b.width, b.height), 0, 0)
     }
+    typeUI.repaint()
     if (tool === 'Crop') grid()
     if (
       !dirty &&
@@ -283,6 +313,8 @@ function save(refresh = true) {
   t.width = 150
   t.height = 100
   t.getContext('2d').drawImage(photo.width ? photo : preview, 0, 0, 150, 100)
+  if (state.texts?.length && !original && tool !== 'Crop')
+    t.getContext('2d').drawImage(by('lettering'), 0, 0, 150, 100)
   project = {
     ...project,
     state,
@@ -293,7 +325,7 @@ function save(refresh = true) {
     toast('Could not save. Check storage.'),
   )
 }
-function commit() {
+function commit(refresh = true) {
   if (JSON.stringify(state) !== JSON.stringify(checkpoint)) {
     history.push(checkpoint)
     future = []
@@ -310,7 +342,7 @@ function commit() {
     save()
     buttons()
   }
-  draw()
+  if (refresh !== false) draw()
 }
 function change(fn, refresh = true) {
   fn()
@@ -403,7 +435,10 @@ const actions = {
   minus: () => zoom(scale / 1.3),
   plus: () => zoom(scale * 1.3),
   zoom: () => zoom(1),
-  full: () => body.classList.toggle('focus'),
+  full: () => {
+    body.classList.toggle('focus')
+    typeUI.repaint()
+  },
   exportBtn: () => {
     modal('Export photo')
     exportPanel(dialog, image, state, project.name)
@@ -444,6 +479,7 @@ for (const k of [
   'Light',
   'Color',
   'Effects',
+  'Text',
   'Detail',
   'Curves',
   'Mixer',
@@ -463,6 +499,7 @@ for (const k of [
   b.innerHTML = icon(k) + k
 }
 function switchTool(k) {
+  typeUI.leave()
   tool = k
   panel.scrollTop = 0
   pick = false
@@ -475,6 +512,7 @@ function switchTool(k) {
   draw()
 }
 function resetTool() {
+  if (tool === 'Text') return typeUI.reset()
   change(() => {
     if (groups[tool])
       for (const k of groups[tool].split(' ')) delete state.look[k]
@@ -494,7 +532,17 @@ function slider(obj, k, min = -100, max = 100, init = 0, step = 1, fn = draw) {
   const l = el(
       panel,
       'label',
-      k === 'Noise' ? 'Noise reduction' : k[0].toUpperCase() + k.slice(1),
+      {
+        Noise: 'Noise reduction',
+        size: 'Size',
+        leading: 'Line spacing (%)',
+        spacing: 'Letter spacing',
+        gradientAngle: 'Gradient angle',
+        arc: 'Arch',
+        outline: 'Outline thickness',
+        x: 'Horizontal (%)',
+        y: 'Vertical (%)',
+      }[k] || k[0].toUpperCase() + k.slice(1),
     ),
     o = el(l, 'output'),
     s = el(l, 'input')
@@ -529,7 +577,18 @@ function slider(obj, k, min = -100, max = 100, init = 0, step = 1, fn = draw) {
     style()
     fn()
   }
-  s.onchange = commit
+  s.onchange = () => {
+    commit()
+    if (
+      tool === 'Text' &&
+      (k === 'weight' ||
+        k === 'x' ||
+        k === 'y' ||
+        k === 'rotation' ||
+        k === 'size')
+    )
+      build()
+  }
   let last = 0,
     x = 0
   let startX
@@ -559,7 +618,9 @@ function sliders(o, keys) {
 function build() {
   panel.replaceChildren()
   by('expand').innerHTML = tool + icon('expand')
+  by('reset').disabled = false
   by('reset').innerHTML = icon('reset') + ' Reset'
+  if (tool === 'Text') return typeUI.controls()
   const s = state.look
   if (groups[tool]) {
     if (tool === 'Color')
@@ -978,6 +1039,10 @@ function pinch() {
 stage.onpointerdown = (e) => {
   stage.setPointerCapture(e.pointerId)
   fingers.set(e.pointerId, e)
+  if (typeUI.down(e, fingers)) {
+    drag = null
+    return
+  }
   if (fingers.size > 1) {
     if (drag?.edit) {
       state = copy(checkpoint)
@@ -1058,6 +1123,7 @@ stage.onpointerdown = (e) => {
 stage.onpointermove = (e) => {
   if (!fingers.has(e.pointerId)) return
   fingers.set(e.pointerId, e)
+  if (typeUI.move(fingers)) return
   if (fingers.size > 1) return zoom((startScale * pinch()) / distance)
   if (!drag) return
   let [x, y] = position(e).map(limit)
@@ -1105,6 +1171,10 @@ stage.onpointermove = (e) => {
 }
 stage.onpointerup = stage.onpointercancel = (e) => {
   fingers.delete(e.pointerId)
+  if (typeUI.up()) {
+    drag = null
+    return
+  }
   if (drag?.edit) commit()
   drag = null
 }
@@ -1115,6 +1185,7 @@ stage.onwheel = (e) => {
 async function start() {
   let p
   try {
+    await initFonts(store)
     custom = (await store('settings', 'custom')) || []
     clipboard = await store('settings', 'clip')
     const last = await store('settings', 'last')

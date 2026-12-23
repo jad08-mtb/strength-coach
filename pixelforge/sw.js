@@ -1,7 +1,7 @@
 const prefix = 'PixelForge-' + self.registration.scope + '-',
-  version = prefix + '2'
+  version = prefix + '3'
 const assets =
-  './ index.html style.css app.js engine.js gpu.js worker.js controls.js storage.js session.js export.js encode.js lake.jpg 192.png 512.png app.webmanifest'.split(
+  './ index.html style.css app.js engine.js gpu.js worker.js controls.js storage.js session.js typography.js lettering.js fonts.js catalog.js faces1.bin faces2.bin faces3.bin faces4.bin faces5.bin FONT-LICENSES.txt export.js encode.js lake.jpg 192.png 512.png app.webmanifest'.split(
     ' ',
   )
 self.oninstall = (e) =>

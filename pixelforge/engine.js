@@ -1,7 +1,7 @@
 const clamp = (v, m = 1) => Math.max(0, Math.min(m, v))
-export function surface(w, h) {
+export function surface(w, h, useDOM = false) {
   const c =
-    typeof OffscreenCanvas === 'function'
+    !useDOM && typeof OffscreenCanvas === 'function'
       ? new OffscreenCanvas(w, h)
       : document.createElement('canvas')
   c.width = w
@@ -16,8 +16,8 @@ export function dims(w, h, g) {
     Math.max(1, Math.round(h * (b - y))),
   ]
 }
-export function geometry(img, w, h, g) {
-  const c = surface(w, h),
+export function geometry(img, w, h, g, useDOM = false) {
+  const c = surface(w, h, useDOM),
     [x, y, r, b] = g.box,
     odd = g.turn % 2
   const W = w / (r - x),
@@ -329,7 +329,13 @@ function adjust(c, s, alpha) {
   return data
 }
 export function render(img, w, h, state, original = false, show = -1) {
-  const c = geometry(img, w, h, state.geo)
+  const c = geometry(
+    img,
+    w,
+    h,
+    state.geo,
+    typeof document !== 'undefined' && state.texts?.length,
+  )
   let overlay
   if (!original) {
     retouch(c, state.ops)

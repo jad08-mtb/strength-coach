@@ -1,7 +1,15 @@
 import { render } from './engine.js'
 export async function encode(img, W, H, state, type, quality) {
+  const texts = state.texts?.filter((l) => !l.hidden) || []
+  let paintText
+  if (texts.length) {
+    const { ready } = await import('./fonts.js')
+    await ready(texts)
+    paintText = (await import('./lettering.js')).paintText
+  }
   const { canvas } = render(img, W, H, state)
   try {
+    if (paintText) paintText(canvas.getContext('2d'), texts)
     if (type === 'image/jpeg') {
       const c = canvas.getContext('2d')
       c.globalCompositeOperation = 'destination-over'

@@ -35,7 +35,12 @@ export function exportPanel(dialog, img, state, name) {
     dialog.onclose = null
   }
   async function prepare(id, ...args) {
-    if (!window.OffscreenCanvas || !window.createImageBitmap || !window.Worker)
+    if (
+      state.texts?.some((l) => !l.hidden) ||
+      !window.OffscreenCanvas ||
+      !window.createImageBitmap ||
+      !window.Worker
+    )
       return encode(img, ...args)
     try {
       const bitmap = await createImageBitmap(img)
