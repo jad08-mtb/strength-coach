@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="apple-mobile-web-app-title" content="PixelForge" />
+  <meta name="apple-mobile-web-app-capable" content="yes" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  /><meta name="theme-color" content="#151619" /><title>PixelForge</title
+  ><link rel="manifest" href="app.webmanifest" /><link
+    rel="apple-touch-icon"
+    href="192.png"
+  /><link rel="icon" href="192.png" /><link rel="stylesheet" href="style.css" />
+  <header>
+    <img src="192.png" alt="" /><strong>PixelForge</strong
+    ><button id="projects">Projects</button>
+    <div class="space"></div>
+    <button id="undo"></button><button id="redo"></button
+    ><button id="more"></button
+    ><button class="blue" id="exportBtn">Export</button>
+  </header>
+  <main>
+    <section>
+      <div id="stage">
+        <div id="frame">
+          <canvas id="photo"></canvas><canvas id="overlay"></canvas>
+        </div>
+      </div>
+      <footer>
+        <span id="name"></span>
+        <div class="space"></div>
+        <button id="minus"></button><button id="zoom">Fit</button
+        ><button id="plus"></button>
+        <div class="space"></div>
+        <button id="compare"></button><button id="full"></button>
+      </footer>
+    </section>
+    <aside>
+      <div id="hist"><canvas id="graph" width="512" height="130"></canvas></div>
+      <div id="heading">
+        <button id="expand"></button>
+        <div class="space"></div>
+        <button id="reset"></button>
+      </div>
+      <div id="panel"></div>
+    </aside>
+  </main>
+  <nav></nav>
+  <dialog></dialog>
+  <input hidden type="file" accept="image/*" id="file" /><input
+    hidden
+    type="file"
+    accept=".json"
+    id="json"
+  />
+  <div id="toast"></div>
+  <script type="module" src="app.js"></script>
+</html>
